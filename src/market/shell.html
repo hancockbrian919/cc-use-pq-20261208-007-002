@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>创客订单池</title>
+<link rel="stylesheet" href="/market.css">
+</head>
+<body>
+<header><div><h1>创客订单池</h1><p>查看应用场景需求，筛选适合的数字项目。</p></div><span id="status" role="status">正在加载</span></header>
+<main>
+<form>
+<label>行业<select id="sector" name="sector"><option value="">全部</option></select></label>
+<label>技能<select id="skill" name="skill"><option value="">全部</option></select></label>
+<label>搜索<input name="text" type="search" placeholder="编号、地址或标题"></label>
+<label>最长工期<input name="maxDuration" type="number" min="1" placeholder="天"></label>
+<label>排序<select name="sort"><option value="recent">最近更新</option><option value="amount">金额</option><option value="duration">最短工期</option></select></label>
+<label class="check"><input name="availableOnly" type="checkbox" checked>只看开放订单</label>
+<button id="filter" type="submit">应用筛选</button>
+</form>
+<div class="toolbar"><p id="summary"></p><button id="compare" disabled>比选 (<span id="selection-count">0</span>)</button></div>
+<section id="results" aria-live="polite"></section>
+<nav><button id="previous" disabled>上一页</button><span id="page-number"></span><button id="next" disabled>下一页</button></nav>
+<div class="panel-wrap"><button id="close">关闭详情/比选</button><section id="panel" hidden></section></div>
+</main>
+<script type="module" src="{{ENTRY}}"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "scenarios": [
+    {
+      "name": "mobile-detail",
+      "orderCount": 450,
+      "sector": "culture",
+      "actions": ["filter", "detail", "compare"],
+      "latencyMs": 45,
+      "bandwidthKbps": 5000,
+      "cpuRate": 2,
+      "viewport": {"width": 390, "height": 844},
+      "samples": 2
+    }
+  ]
+}
