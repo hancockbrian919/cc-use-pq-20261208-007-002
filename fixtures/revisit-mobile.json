@@ -1,0 +1,20 @@
+{
+  "scenarios": [
+    {
+      "name": "mobile-revisit",
+      "orderCount": 360,
+      "sector": "culture",
+      "initialActions": ["filter"],
+      "revisitActions": ["filter", "detail"],
+      "latencyMs": 45,
+      "bandwidthKbps": 5000,
+      "cpuRate": 2,
+      "viewport": {"width": 390, "height": 844},
+      "samples": 1,
+      "revision": {
+        "closeOrderIndexes": [8],
+        "amountOverrides": [{"index": 12, "amount": 88888}]
+      }
+    }
+  ]
+}

@@ -55,6 +55,52 @@ export function orderDetail(order) {
   };
 }
 
+// Applies the catalog changes that happen between the morning and afternoon visits.
+// The static build never changes; only the order directory is revised deterministically.
+export function reviseCatalogOrders(orders, revision = {}) {
+  const closes = revision.closeOrderIndexes ?? [];
+  const overrides = revision.amountOverrides ?? [];
+  if (!Array.isArray(closes) || !Array.isArray(overrides)) {
+    throw new Error('invalid catalog revision');
+  }
+  const closeIndexes = new Set();
+  for (const index of closes) {
+    if (!Number.isInteger(index) || index < 0 || index >= orders.length) {
+      throw new Error('revision close index out of range');
+    }
+    if (closeIndexes.has(index)) throw new Error('duplicate revision close index');
+    if (!orders[index].available) throw new Error('order already closed: ' + orders[index].id);
+    closeIndexes.add(index);
+  }
+  const overrideIndexes = new Set();
+  const amounts = new Map();
+  for (const item of overrides) {
+    if (!item || !Number.isInteger(item.index) || item.index < 0 || item.index >= orders.length) {
+      throw new Error('revision amount index out of range');
+    }
+    if (overrideIndexes.has(item.index)) throw new Error('duplicate revision amount index');
+    if (closeIndexes.has(item.index)) throw new Error('revision target cannot be closed and repriced');
+    if (!Number.isSafeInteger(item.amount) || item.amount <= 0) {
+      throw new Error('invalid revision amount');
+    }
+    overrideIndexes.add(item.index);
+    amounts.set(item.index, item.amount);
+  }
+  const next = orders.map((order, index) => ({
+    ...order,
+    available: closeIndexes.has(index) ? false : order.available,
+    amount: amounts.has(index) ? amounts.get(index) : order.amount,
+  }));
+  if (!closeIndexes.size && !overrideIndexes.size) {
+    throw new Error('catalog revision must change at least one order');
+  }
+  return {
+    orders: next,
+    closedIds: closes.map(index => orders[index].id),
+    repriced: overrides.map(item => ({id: orders[item.index].id, amount: item.amount})),
+  };
+}
+
 export function normalizeQuery(input = {}) {
   const sector = String(input.sector ?? '');
   const skill = String(input.skill ?? '');

@@ -3,7 +3,7 @@ import {promises as fs} from 'node:fs';
 import path from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {setTimeout as delay} from 'node:timers/promises';
-import {generateOrders, orderDetail} from '../market/catalog.js';
+import {generateOrders, orderDetail, reviseCatalogOrders} from '../market/catalog.js';
 import {readBuild} from '../build/artifacts.js';
 
 const mimeTypes = {
@@ -41,8 +41,9 @@ function json(response, status, value) {
 
 export async function serveBuild(root, scenario) {
   const manifest = await readBuild(root);
-  const orders = generateOrders(scenario.orderCount);
-  const byId = new Map(orders.map(order => [order.id, order]));
+  let orders = generateOrders(scenario.orderCount);
+  let byId = new Map(orders.map(order => [order.id, order]));
+  let revisionSequence = 0;
   const assets = new Map();
   for (const [name, info] of Object.entries(manifest.assets)) {
     const body = await fs.readFile(path.join(root, name));
@@ -89,6 +90,7 @@ export async function serveBuild(root, scenario) {
         return;
       }
       if (pathname === '/api/orders') {
+        response.setHeader('X-Catalog-Revision', String(revisionSequence));
         json(response, 200, orders);
         return;
       }
@@ -100,6 +102,7 @@ export async function serveBuild(root, scenario) {
           return;
         }
         if (scenario.detailDelayMs) await delay(scenario.detailDelayMs);
+        response.setHeader('X-Catalog-Revision', String(revisionSequence));
         json(response, 200, orderDetail(order));
         return;
       }
@@ -142,7 +145,20 @@ export async function serveBuild(root, scenario) {
     origin: 'http://127.0.0.1:' + server.address().port,
     manifest,
     history,
-    orders,
+    get orders() {
+      return orders;
+    },
+    get catalogRevision() {
+      return revisionSequence;
+    },
+    // Revise the live directory between visits. Static build artifacts remain untouched.
+    reviseCatalog(revision) {
+      const result = reviseCatalogOrders(orders, revision);
+      orders = result.orders;
+      byId = new Map(orders.map(order => [order.id, order]));
+      revisionSequence += 1;
+      return {orders, sequence: revisionSequence, ...result};
+    },
     async close() {
       const closed = new Promise(resolve => server.close(resolve));
       for (const socket of sockets) socket.destroy();
